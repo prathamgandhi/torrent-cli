@@ -107,7 +107,7 @@ func (d Dict) Dict(key string) (*Dict, error) {
 	return &pDict, nil
 }
 
-func walkStructs(v reflect.Value, bencodedData Value) error {
+func walkStructs(v reflect.Value, bencodedData Value, fieldName string) error {
 	t := v.Type()
 	if !v.CanSet() {
 		return fmt.Errorf("Field %s is unsettable", t.Name())
@@ -116,24 +116,30 @@ func walkStructs(v reflect.Value, bencodedData Value) error {
 	case reflect.String:
 		bString, ok := bencodedData.(String)
 		if !ok {
-			return fmt.Errorf("Error while parsing %#v as String", bencodedData)
+			return fmt.Errorf("Error while parsing %#v as String for field %s", bencodedData, fieldName)
 		}
 		v.SetString(bString.Value)
 	case reflect.Int64:
 		bInt, ok := bencodedData.(Integer)
 		if !ok {
-			return fmt.Errorf("Error while parsing %#v as Integer", bencodedData)
+			return fmt.Errorf("Error while parsing %#v as Integer for field %s", bencodedData, fieldName)
 		}
 		v.SetInt(bInt.Value)
+	case reflect.Pointer:
+		ptr := reflect.New(t.Elem())
+		if err := walkStructs(ptr.Elem(), bencodedData, fieldName); err != nil {
+			return err
+		}
+		v.Set(ptr)
 	case reflect.Slice:
 		bList, ok := bencodedData.(List)
 		if !ok {
-			return fmt.Errorf("Error while parsing %#v as List", bencodedData)
+			return fmt.Errorf("Error while parsing %#v as List for field %s", bencodedData, fieldName)
 		}
 		bencodedSlice := bList.Value
 		normalizedSlice := reflect.MakeSlice(v.Type(), len(bencodedSlice), len(bencodedSlice))
 		for i, val := range bencodedSlice {
-			if err := walkStructs(normalizedSlice.Index(i), val); err != nil {
+			if err := walkStructs(normalizedSlice.Index(i), val, fmt.Sprintf("%s[%d]", fieldName, i)); err != nil {
 				return err
 			}
 		}
@@ -158,7 +164,7 @@ func walkStructs(v reflect.Value, bencodedData Value) error {
 			if !exists {
 				continue
 			}
-			err := walkStructs(v_field, val)
+			err := walkStructs(v_field, val, t_field.Name)
 			if err != nil {
 				return err
 			}	
@@ -181,5 +187,5 @@ func Unmarshal(bencodedData Value, dst any) error {
 		return errors.New("The bencoded data has to be a dictionary")
 	}
 
-	return walkStructs(dst_value.Elem(), bencodedDict)
+	return walkStructs(dst_value.Elem(), bencodedDict, "root")
 }
