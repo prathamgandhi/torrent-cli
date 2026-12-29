@@ -102,7 +102,7 @@ func decodeList(in []byte) (List, int, error) {
 		index += nextInd
 	}
 	if index >= len(in) || in[index] != 'e' {
-		return List{}, -1, fmt.Errorf("End of dict 'e' not found while parsing")
+		return List{}, -1, fmt.Errorf("End of list 'e' not found while parsing")
 	}
 	return list, index+1, nil
 }
