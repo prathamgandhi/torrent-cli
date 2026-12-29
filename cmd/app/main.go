@@ -1,6 +1,10 @@
 package main
 
-import "simpletorrent/internal/bencode"
+import (
+	"simpletorrent/internal/bencode"
+	"simpletorrent/internal/torrent"
+	"fmt"
+)
 
 func keysOf(d map[string]bencode.Value) []string {
     keys := make([]string, 0, len(d))
@@ -12,6 +16,7 @@ func keysOf(d map[string]bencode.Value) []string {
 
 func main() {
 	// link: https://releases.ubuntu.com/26.04/ubuntu-26.04-desktop-amd64.iso.torrent
-	// data, err := os.ReadFile("ubuntu-26.04-desktop-amd64.iso.torrent")
+	fmt.Println("Hello world")
+	torrent.Open("ubuntu-26.04-desktop-amd64.iso.torrent")
 	// fmt.Println(bencode.Describe(parsed))
 }
