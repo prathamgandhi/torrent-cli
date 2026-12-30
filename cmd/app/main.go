@@ -17,12 +17,16 @@ func keysOf(d map[string]bencode.Value) []string {
 
 func main() {
 	// link: https://releases.ubuntu.com/26.04/ubuntu-26.04-desktop-amd64.iso.torrent
-	fmt.Println("Hello world")
 	metaTorrentInfo, err := torrent.Open("ubuntu-26.04-desktop-amd64.iso.torrent")
 	if err != nil {
 		fmt.Println(err)
 	}
 
-	tracker.GetPeerList(*metaTorrentInfo)
+	var trackerPeerList *tracker.TrackerPeerList
+	trackerPeerList, err = tracker.GetPeerList(*metaTorrentInfo)
+	if err != nil {
+		fmt.Println(err)
+	}
+	fmt.Println(*trackerPeerList)
 	// fmt.Println(bencode.Describe(parsed))
 }

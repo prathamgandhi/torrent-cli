@@ -2,7 +2,6 @@ package tracker
 
 import (
 	"crypto/sha1"
-	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -48,7 +47,7 @@ func getBencodedFilesList(metaInfo *torrent.MetaInfo) []bencode.Value {
 	return files.Value
 }
 
-func GetPeerList(metaInfo torrent.MetaInfo) error {
+func getBencodedInfo(metaInfo torrent.MetaInfo) []byte {
 	bencodedInfo := bencode.Dict{
 		Value: map[string]bencode.Value{},
 	}
@@ -76,8 +75,15 @@ func GetPeerList(metaInfo torrent.MetaInfo) error {
 		}
 	}
 
+	return bencode.EncodeValue(bencodedInfo)
+}
+
+func GetPeerList(metaInfo torrent.MetaInfo) (*TrackerPeerList, error) {
+
+	bencodedInfo := getBencodedInfo(metaInfo)
+
 	requestBody := GetPeerListRequest{
-		InfoHash: sha1.Sum(bencode.EncodeValue(bencodedInfo)),
+		InfoHash: sha1.Sum(bencodedInfo),
 		PeerId: [20]byte([]byte("-ES1001-123456789012")),
 		Port: 6884,
 		Uploaded: 0,
@@ -100,27 +106,29 @@ func GetPeerList(metaInfo torrent.MetaInfo) error {
 	resp, err := http.Get(trackerUrl)
 
 	if err != nil {
-		return fmt.Errorf("Error while retrieving peer list: %s", err)
+		return nil, fmt.Errorf("Error while retrieving peer list: %s", err)
 	}
 
 	defer resp.Body.Close()
 
 	body, err := io.ReadAll(resp.Body)
 	if err != nil {
-		return fmt.Errorf("Error while reading peer list: %s", err)
+		return nil, fmt.Errorf("Error while reading peer list: %s", err)
 	}
-	decodedBody, _, err := bencode.DecodeValue(body)
-	if err != nil {
-		fmt.Println("Error: ", err)
-	}
-	fmt.Println("Printing it raw")
-	fmt.Println(bencode.Describe(decodedBody))
-	b, err := json.MarshalIndent(bencode.Describe(decodedBody), "", "  ")
-	if err != nil {
-		fmt.Println("Error: ", err)
-	}
-	fmt.Println("Pretty printing it")
-	fmt.Println(string(b))
 
-	return nil
+	decodedBody, _, err := bencode.DecodeValue(body)
+
+	if err != nil {
+		return nil, fmt.Errorf("Error: %s", err)
+	}
+
+	var trackerPeerList TrackerPeerList	
+
+	err = bencode.Unmarshal(decodedBody, &trackerPeerList)
+	
+	if err != nil {
+		return nil, fmt.Errorf("Error while unmarshaling tracker peer list: %s", err)
+	}
+
+	return &trackerPeerList, nil
 }

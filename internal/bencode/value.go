@@ -33,6 +33,10 @@ func (Integer) bencodedValue() {}
 func (List) bencodedValue()    {}
 func (Dict) bencodedValue()    {}
 
+type Unmarshaler interface {
+	UnmarshalBencode(Value) (handled bool, err error)
+}
+
 
 func Describe(v Value) string {
 	switch val := v.(type) {
@@ -112,6 +116,19 @@ func walkStructs(v reflect.Value, bencodedData Value, fieldName string) error {
 	if !v.CanSet() {
 		return fmt.Errorf("Field %s is unsettable", t.Name())
 	}
+
+	if v.CanAddr() {
+		if u, ok := v.Addr().Interface().(Unmarshaler); ok {
+			handled, err := u.UnmarshalBencode(bencodedData)
+			if err != nil {
+				return fmt.Errorf("field %s: %w", fieldName, err)
+			}
+			if handled {
+				return nil
+			}
+		}
+	}
+
 	switch t.Kind() {
 	case reflect.String:
 		bString, ok := bencodedData.(String)
