@@ -20,6 +20,7 @@ type GetPeerListRequest struct {
 }
 
 type TrackerPeerList struct {
+	InfoHash		[20]byte
 	FailureReason	*string	`bencode:"failure reason"`
 	Interval		*int64	`bencode:"interval"`
 	Peers			Peers	`bencode:"peers"`
