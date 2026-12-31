@@ -23,7 +23,7 @@ func DecodeValue(in []byte) (Value, int, error) {
 			return decodeString(in)
 		}
 	}
-	return nil, -1, fmt.Errorf("Invalid bencoded value")
+	return nil, -1, fmt.Errorf("Invalid bencoded value %s", in)
 }
 
 // decodeString Decodes a bencoded string from the beginning of in.

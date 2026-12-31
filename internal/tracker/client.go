@@ -11,6 +11,9 @@ import (
 	"strconv"
 )
 
+var PEER_ID = [20]byte([]byte("-ES1001-123456789012"))
+
+
 func getBencodedFilesList(metaInfo *torrent.MetaInfo) []bencode.Value {
 	files := bencode.List {
 		Value: make([]bencode.Value, 0, len(metaInfo.Info.Files)),
@@ -84,7 +87,7 @@ func GetPeerList(metaInfo torrent.MetaInfo) (*TrackerPeerList, error) {
 
 	requestBody := GetPeerListRequest{
 		InfoHash: sha1.Sum(bencodedInfo),
-		PeerId: [20]byte([]byte("-ES1001-123456789012")),
+		PeerId: PEER_ID,
 		Port: 6884,
 		Uploaded: 0,
 		Downloaded: 0,
@@ -130,5 +133,6 @@ func GetPeerList(metaInfo torrent.MetaInfo) (*TrackerPeerList, error) {
 		return nil, fmt.Errorf("Error while unmarshaling tracker peer list: %s", err)
 	}
 
+	trackerPeerList.InfoHash = requestBody.InfoHash	
 	return &trackerPeerList, nil
 }
